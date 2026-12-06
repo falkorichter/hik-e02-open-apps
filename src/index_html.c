@@ -1,0 +1,23 @@
+// Viewer page served at "/".
+const char index_html[] =
+"<!DOCTYPE html>\n"
+"<html lang=\"en\"><head><meta charset=\"utf-8\"><title>HIKMICRO E02</title>\n"
+"<style>\n"
+"  html,body{margin:0;height:100%;background:#111;color:#ddd;font:14px -apple-system,system-ui,sans-serif}\n"
+"  body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}\n"
+"  img{height:min(85vh,960px);aspect-ratio:3/4;image-rendering:pixelated;background:#000}\n"
+"  .bar{display:flex;gap:8px}\n"
+"  button,a{background:#2a2a2a;color:#ddd;border:1px solid #444;border-radius:6px;padding:6px 12px;text-decoration:none;cursor:pointer;font:inherit}\n"
+"</style></head><body>\n"
+"<img id=\"v\" src=\"/stream.mjpg\" alt=\"thermal stream\">\n"
+"<div class=\"bar\">\n"
+"  <button id=\"smooth\">Toggle smoothing</button>\n"
+"  <a href=\"/snapshot.jpg\" download=\"hikmicro.jpg\">Snapshot</a>\n"
+"  <a href=\"/stream.mjpg\">Raw stream</a>\n"
+"</div>\n"
+"<script>\n"
+"  const v=document.getElementById('v');\n"
+"  document.getElementById('smooth').onclick=()=>{v.style.imageRendering=v.style.imageRendering==='auto'?'pixelated':'auto'};\n"
+"  v.onerror=()=>setTimeout(()=>{v.src='/stream.mjpg?'+Date.now()},1000);\n"
+"</script>\n"
+"</body></html>\n";
