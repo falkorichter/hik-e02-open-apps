@@ -7,3 +7,5 @@ camera/Derived/
 .DS_Store
 /hikstream-swift
 swift/.build/
+/camera_backup/
+/firmware_update/
