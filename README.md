@@ -1,146 +1,246 @@
-# hikmikro: HIKMICRO E02 live view on macOS
+# hik-e02-mac: HIKMICRO E02 live view and webcam on macOS
 
 The HIKMICRO E02 thermal camera has a USB "UVC" (webcam) mode. On Windows it
-works as a webcam. On macOS it shows up as **"UVC Camera"**, but QuickTime,
-Photo Booth, Chrome, Zoom and other apps only show a black picture.
+works as a webcam, for example in HIKMICRO's "UVC Alarm App". On macOS it shows
+up as **"UVC Camera"**, but QuickTime, Photo Booth, Chrome, Zoom and other apps
+only show a black picture.
 
-`hikstream` reads the camera directly over USB and serves the live picture to
-your browser at `http://localhost:8765/`.
+This repo has two parts:
+
+* **`hikstream`** reads the camera directly over USB and serves the live
+  picture at `http://localhost:8765/`, to a browser, OBS or anything that
+  understands MJPEG. **Tested and working.**
+* **HikCam** is a CoreMediaIO camera extension that turns that stream into a
+  regular macOS camera called "HIKMICRO E02", for QuickTime, Zoom and Meet.
+  **It compiles but hasn't been signed or run yet** (see [Status](#status)).
 
 ![Live E02 view in the browser](docs/screenshot.png)
+
+## Status
+
+| Part | State |
+|---|---|
+| `hikstream` (USB → HTTP MJPEG) | Works: about 30 fps live view in Chrome, verified on the device |
+| `make install-daemon` (launchd) | Written, not yet run |
+| HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
+
+Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,
+Xcode 27.2, libusb 1.0.27 (Homebrew) and tuist 4.218.
+
+## What the camera actually sends
+
+The camera **mirrors its own screen**: a 240×320 portrait image including the
+UI overlay (clock, battery, Cen/Max/Min temperatures, color bar, emissivity).
+
+It is **not radiometric**. There is no per-pixel temperature data in the
+stream, only the rendered picture, so the temperatures can only be read from
+the overlay text. Palette, emissivity and the rest are set on the camera
+itself.
 
 ## Quick start
 
 ```sh
-brew install libusb
+brew install libusb          # build-time only; it is linked statically
 make
-sudo ./hikstream            # optional: sudo ./hikstream 9000  (other port)
+sudo ./hikstream             # or: sudo ./hikstream 9000  (other port)
 ```
 
 Then open <http://localhost:8765/>.
 
 1. On the E02, set the USB mode to **UVC** and plug it in.
-2. When macOS asks "Allow accessory to connect?", click **Allow**.
+2. When macOS asks **"Allow accessory to connect?"**, click **Allow**. If you
+   click Don't Allow, the camera stays invisible until you replug it or change
+   System Settings → Privacy & Security → Allow accessories to connect.
 3. Press **Ctrl+C** to stop. The camera is handed back to macOS.
 
 | URL             | What                                                          |
 |-----------------|---------------------------------------------------------------|
 | `/`             | Viewer page (pixelated/smooth toggle, snapshot button)        |
 | `/stream.mjpg`  | Live stream (`multipart/x-mixed-replace`), about 30 fps      |
-| `/snapshot.jpg` | The newest frame as a JPEG                                    |
+| `/snapshot.jpg` | The newest frame as a JPEG (503 until the first frame arrives) |
 
-The server only listens on `127.0.0.1`, so other machines can't reach it.
+The server only listens on `127.0.0.1`. The default port is 8765 because 8080
+is commonly taken.
 
 ### Why `sudo`?
 
-macOS's own webcam driver (`UVCAssistant`) holds the camera. Taking it over
-with libusb requires root. When `hikstream` exits it gives the camera back to
-macOS.
+macOS's own webcam driver, `UVCAssistant` (a user-space driver extension),
+holds the camera's interfaces. Without root, libusb and libuvc fail with
+`Access denied`. As root, `hikstream` detaches the driver, claims interfaces
+0 and 1, and reattaches the driver when it exits.
 
-## Why it doesn't work in QuickTime
+## Root cause: why it doesn't work in QuickTime
 
-USB details:
+### USB descriptors
 
 | | |
 |---|---|
-| USB ID | `2bdf:017f`, product string "UVC Camera" |
-| Transfer type | USB 2.0 high speed, video streamed over bulk endpoint `0x81` |
-| Advertised formats | MJPEG and H.264 at 1280×960, 1024×768, 1024×600, 720×576, 640×512, 640×480, 320×240, 120×160; YUY2 at 1280×720, 640×480, 640×512, 640×256 |
-| What the camera sends | A **240×320 portrait MJPEG** (a copy of its own screen, with the temperature overlay), whatever format or size was requested |
+| USB ID | `2bdf:017f`, manufacturer "UVC", product "UVC Camera" |
+| Speed | USB 2.0 high speed |
+| Interface 0 | Video control, interrupt endpoint `0x85` |
+| Interface 1 | Video streaming over a **bulk** endpoint, `0x81` (512-byte packets, alternate setting 0) |
+| Interfaces 2–3 | USB audio (isochronous endpoint `0x83`), not used |
+| Format 1, MJPEG | 1280×960, 1024×768, 1024×600, 720×576, 640×512, 640×480, 320×240, 120×160 |
+| Format 2, H.264 (frame-based) | same 8 sizes |
+| Format 3, YUY2 | 1280×720, 640×480, 640×512, 640×256 |
+| Negotiated (PROBE/COMMIT) | `dwMaxVideoFrameSize` 655360, `dwMaxPayloadTransferSize` 16384 |
+| **What it actually sends** | **Always 240×320 baseline JPEG** (4:2:0, DQT and DHT included, about 7.2–7.5 KB), whatever format or size was requested. 240×320 isn't among the advertised sizes. |
 
-What happens on macOS:
+### What macOS does
 
-1. AVFoundation lists the device and all its formats.
-2. `UVCAssistant` negotiates format 1 (MJPEG), even when an app asks for
-   YUY2, and receives about 30 complete frames per second of about 7.4 KB
-   each.
-3. The VideoToolbox decoder is set up for the size the camera *advertised*.
-   It rejects every 240×320 frame:
+1. `system_profiler SPCameraDataType` and AVFoundation list the device
+   ("UVC Camera VendorID_11231 ProductID_383") with 20 formats, reported
+   as `420v`, `2vuy` and `yuvs`.
+2. Capturing in **every one** of the 20 formats delivers **0 frames**. The
+   built-in FaceTime camera delivers frames in the same test program, so it
+   isn't a permissions problem.
+3. `UVCAssistant` always negotiates MJPEG (format 1, frame 1), even when an
+   app selects a YUY2 format. It then receives about 30 complete frames per
+   second over bulk with no packet errors.
+4. Its VideoToolbox MJPEG decoder rejects every frame with error `-12902`
+   (`0xffffcd9a`, `kVTParameterErr`):
 
    ```
    UVCFrameProcessorMJPEGDecode decode callback with error ffffcd9a for frame with size:7439
    VTDecompressionSessionInvalidate: decoded 0 dropped 151
    ```
 
-4. Apps therefore receive **zero frames**.
+The likeliest explanation is that the decoder is set up for the size the
+camera advertised, and the 240×320 frames don't match it. The JPEGs
+themselves are valid: `sips`, ImageIO and browsers decode them fine. Windows'
+decoder tolerates the mismatch.
 
-The JPEGs themselves are valid (baseline, 4:2:0, with Huffman tables). They
-just don't match the size the camera announced. Windows' decoder accepts the
-mismatch.
-
-To see this yourself:
+To see this yourself (with `hikstream` *not* running), open the camera in
+QuickTime, then:
 
 ```sh
-log show --last 1m --style compact --predicate 'process == "UVCAssistant"' | grep -i decode
+log show --last 1m --style compact --predicate 'process == "UVCAssistant"' | grep -iE "decode|Probe"
 ```
 
-`hikstream` sidesteps the problem. It performs the standard UVC PROBE/COMMIT
-handshake, reads the bulk stream, rebuilds each frame from the payload
-headers, and passes the JPEG through unchanged.
+The same AVFoundation path is used by Chrome's `getUserMedia`, so browsers
+can't show the camera directly either.
+
+### The workaround
+
+`hikstream` performs the standard UVC PROBE/COMMIT handshake itself. It reads
+the bulk stream, uses the payload headers (frame ID toggle and end-of-frame
+bit) to put each frame back together, checks that it starts with a JPEG
+marker (`FFD8`), and passes it through unchanged. No transcoding.
 
 ## Run hikstream in the background (launchd)
 
 ```sh
-make install-daemon      # installs /usr/local/bin/hikstream + a root LaunchDaemon
+make install-daemon      # installs /usr/local/bin/hikstream + /Library/LaunchDaemons/org.hikmikro.hikstream.plist
 make uninstall-daemon
 ```
 
-The daemon starts at boot. It exits when the camera is unplugged and launchd
-restarts it every 5 seconds, so replugging just works. It logs to
-`/var/log/hikstream.log`. libusb is linked statically, so the installed binary
-doesn't need Homebrew.
+The daemon runs as root and starts at boot. When the camera is missing or
+unplugged, `hikstream` exits and launchd restarts it every 5 seconds, so
+replugging just works. It logs to `/var/log/hikstream.log`.
+
+libusb is linked statically (`libusb-1.0.a` plus IOKit, CoreFoundation and
+Security). `otool -L hikstream` shows only system frameworks, so the
+installed binary doesn't need Homebrew.
 
 ## Using it as a webcam in QuickTime, Zoom or Meet: HikCam camera extension
 
-`camera/` contains **HikCam**, a CoreMediaIO camera extension. It publishes a
-regular camera called **"HIKMICRO E02"** (1280×720 at 30 fps, with the
-portrait thermal image centered) that every macOS app can use.
+`camera/` contains **HikCam**: a small host app plus a CoreMediaIO camera
+system extension. The extension publishes a camera called **"HIKMICRO E02"**
+(1280×720 BGRA at 30 fps, with the portrait image centered on black).
 
 ```
-E02 --USB--> hikstream (root, libusb) --http://127.0.0.1:8765/stream.mjpg--> HikCam extension --> QuickTime / Zoom / ...
+E02 --USB bulk--> hikstream (root, libusb) --http://127.0.0.1:8765/stream.mjpg--> HikCam extension --> QuickTime / Zoom / Meet
 ```
 
-The extension can't talk to USB itself. Camera extensions run sandboxed as an
-unprivileged system user, and taking the camera from Apple's driver requires
-root. So `hikstream` does the USB side and the extension only reads the
-localhost stream. While `hikstream` isn't running, the camera shows a "Waiting
-for hikstream" placeholder.
+Design notes:
+
+* **Why the extension doesn't use libusb:** camera extensions run sandboxed
+  as an unprivileged system user, and taking the camera from `UVCAssistant`
+  requires root. So `hikstream` does the USB side and the extension only reads
+  the localhost stream (the sandbox has the `network.client` entitlement).
+* The extension connects only while an app is using the camera, and
+  reconnects every second if `hikstream` goes away.
+* If no frame has arrived for 2 seconds, it shows a "Waiting for hikstream on
+  localhost:8765" screen.
+* The camera's device ID is a fixed UUID, so apps remember your camera choice.
+
+Approaches that don't work:
+
+* A legacy DAL plug-in: QuickTime no longer loads third-party DAL plug-ins.
+* A DriverKit driver: it needs a USB transport entitlement that Apple has to
+  grant.
+* WebUSB: not tried. It would face the same driver-claiming problem as libusb.
 
 ### Build and install
 
-You need Xcode, [tuist](https://tuist.dev) and an Apple developer signing
-identity that is allowed to sign System Extensions.
+You need Xcode, [tuist](https://tuist.dev) and a development certificate whose
+team is allowed to use the **System Extension** capability. As far as I know,
+Apple only grants that to paid Apple Developer Program teams, not to free
+"Personal Team" accounts; this hasn't been verified yet.
 
 ```sh
-export TUIST_DEVELOPMENT_TEAM=XXXXXXXXXX   # your team ID
-make camera
+export TUIST_DEVELOPMENT_TEAM=XXXXXXXXXX   # your team ID; kept out of the repo
+make camera                                # tuist generate + xcodebuild -allowProvisioningUpdates
 cp -R build/camera/Build/Products/Release/HikCam.app /Applications/
 open /Applications/HikCam.app              # click "Install Camera Extension"
 ```
 
-1. Approve the extension in **System Settings → General → Login Items &
+1. Camera extensions can only be activated from `/Applications`.
+2. Approve the extension in **System Settings → General → Login Items &
    Extensions → Camera Extensions**.
-2. Select **HIKMICRO E02** as the camera in QuickTime (File → New Movie
-   Recording → the arrow next to the record button), Zoom, Meet and other
-   apps.
+3. Restart the apps that were already open. Then select **HIKMICRO E02** as
+   the camera in QuickTime (File → New Movie Recording → the arrow next to the
+   record button), Zoom, Meet and other apps.
 
-The HikCam window also shows a live preview and whether `hikstream` is reachable.
+The HikCam window also shows a live preview and whether `hikstream` is
+reachable.
+
+Identifiers: app `org.hikmikro.HikCam`, extension
+`org.hikmikro.HikCam.Extension`, app group and Mach service
+`$(TeamIdentifierPrefix)org.hikmikro.HikCam[.Extension]`.
+
+To check the compile without signing:
+
+```sh
+cd camera && tuist generate --no-open && cd ..
+xcodebuild -workspace camera/HikCam.xcworkspace -scheme HikCam -configuration Release \
+  -derivedDataPath build/camera CODE_SIGNING_ALLOWED=NO build
+```
+
+Debugging the extension:
+
+```sh
+systemextensionsctl list
+log stream --predicate 'subsystem == "org.hikmikro.HikCam"'
+```
 
 ### Without the extension: OBS
 
 Add a *Media Source* in OBS (uncheck "Local File", input
 `http://localhost:8765/stream.mjpg`), then click **Start Virtual Camera**.
+"OBS Virtual Camera" then appears in every app. This route hasn't been tested.
+
+## HIKMICRO software
+
+* HIKMICRO's downloads are at
+  <https://www.hikmicrotech.com/en/support/download-center/software-download/>.
+* **HIKMICRO Analyzer** (for example V2.2.2) is a Windows-only program for
+  analysing saved thermal photos. It isn't needed here and doesn't help on
+  macOS.
+* On Windows, the live UVC view ("UVC Alarm App") shows the same mirrored
+  screen that `hikstream` delivers.
 
 ## Files
 
 ```
-src/hikstream.c                       libusb UVC bulk reader + MJPEG-over-HTTP server
-src/index_html.c                      the viewer page
+src/hikstream.c                         libusb UVC bulk reader + MJPEG-over-HTTP server
+src/index_html.c                        the viewer page
 packaging/org.hikmikro.hikstream.plist  LaunchDaemon
-camera/Project.swift                  tuist manifest (HikCam app + extension)
-camera/HikCam/                        host app: installs the extension, preview
-camera/HikCamExtension/               CoreMediaIO camera extension + MJPEG client
-Makefile                              hikstream, install-daemon, camera
+camera/Project.swift                    tuist manifest (HikCam app + extension)
+camera/HikCam/                          host app: installs the extension, preview
+camera/HikCamExtension/                 CoreMediaIO camera extension + MJPEG client
+docs/screenshot.png                     README screenshot
+Makefile                                hikstream, install-daemon, uninstall-daemon, camera, clean
 ```
 
 ## Troubleshooting
@@ -148,7 +248,19 @@ Makefile                              hikstream, install-daemon, camera
 * **`HIKMICRO camera (2bdf:017f) not found`**: the camera isn't in UVC mode,
   or the "Allow accessory to connect" prompt was declined. Replug it, or
   check System Settings → Privacy & Security → Allow accessories to connect.
+* **`must run as root`** or **`Access denied`**: run with `sudo`, or install
+  the daemon.
 * **`http bind: Address already in use`**: another program is using the port.
   Pass a different one, for example `sudo ./hikstream 9000`.
 * **The camera stays unavailable after a crash**: unplug it and plug it back
   in. macOS then reloads its own driver.
+* **Camera apps show nothing while `hikstream` runs**: expected. `hikstream`
+  holds the device. Use the HikCam camera, or stop `hikstream` to give the
+  camera back to macOS (where it still won't decode, see above).
+* **`"HikCam" has entitlements that require signing with a development
+  certificate`**: there is no valid development certificate. Sign in under
+  Xcode → Settings → Accounts and create an Apple Development certificate.
+  A revoked certificate shows up as `CSSMERR_TP_CERT_REVOKED` in
+  `security find-identity -p codesigning`.
+* **`CoreSimulator is out of date`** or a `DVTCoreDeviceCore` plug-in error
+  from xcodebuild: run `sudo xcodebuild -runFirstLaunch`.
