@@ -396,7 +396,7 @@ What is in place:
 |---|---|
 | License | `LICENSE` (Apache-2.0) |
 | Store listing | `fastlane/metadata/android/en-US/`: title, short and full description, 512 px icon, 1024×500 feature graphic, 3 phone screenshots (live view, recording, snapshot), changelogs; `de-DE/`: German texts and changelogs (images fall back to en-US) |
-| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk` (about 31 KB: R8 removes the unused Kotlin standard library, which made up 2.1 MB of the unminified APK), which F-Droid builds and signs itself. It needs network access once to fetch the lint tool. The debug APK stays about 2.5 MB. |
+| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk` (about 1.5 MB with R8; the UI uses Jetpack Compose with Material 3), which F-Droid builds and signs itself. It needs network access once to fetch the lint tool and the Compose libraries from Google's Maven repository. The debug APK is about 29 MB. |
 | F-Droid metadata | Draft in `fdroid/falkorichter.opensource.android.hike02.yml`: Gradle build in `android/app`, built from tag `android-v1.0.2` (full commit hash, as fdroiddata requires) |
 
 Release process:

@@ -1,5 +1,6 @@
 plugins {
     id("com.android.application")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
 android {
@@ -16,8 +17,8 @@ android {
 
     buildTypes {
         release {
-            // R8 removes the unused Kotlin standard library (about 2 MB of
-            // the unminified APK); the app itself only uses platform APIs.
+            // R8 removes the unused parts of the Kotlin standard library and
+            // of Compose; without it the APK would be several MB.
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
@@ -37,8 +38,22 @@ android {
         includeInBundle = false
     }
 
+    buildFeatures {
+        compose = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // 2026.06.01 is the newest BOM that still builds with compileSdk 36;
+    // later ones (material3 1.5) require compileSdk 37.
+    val composeBom = platform("androidx.compose:compose-bom:2026.06.01")
+    implementation(composeBom)
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.activity:activity-compose:1.13.0")
 }
