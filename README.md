@@ -20,7 +20,10 @@ This repo contains:
   Meet. **It compiles but hasn't been signed or run yet.**
 * **Android app** (`android/`) captures from the E02 over USB OTG, with live
   view, snapshots and MP4 recording, and needs no root. **Tested on a Pixel
-  10 Pro.**
+  10 Pro.** Download the APK from
+  [Releases](https://github.com/falkorichter/hik-e02-open-apps/releases/latest).
+  **F-Droid: not before 7 March 2027** – F-Droid only accepts apps that have
+  been maintained for more than three months (see [F-Droid](#f-droid)).
 
 See [Status](#status) for details.
 
@@ -366,9 +369,19 @@ Other things to watch for:
 
 ### F-Droid
 
-The app is being prepared for [F-Droid](https://f-droid.org). It qualifies
-because it is Apache-2.0 licensed, has no proprietary dependencies, no
-tracking and no network access.
+> **Status: waiting until 7 March 2027.** The first submission
+> ([fdroiddata!60919](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/60919),
+> 6 December 2026) was closed because F-Droid only includes apps that have
+> been maintained for more than three months, and this project started on
+> 6 December 2026. Resubmit on or after 7 March 2027 with the latest
+> `android-v*` tag; the app appears in the F-Droid client days to weeks after
+> the merge. Tracked in [issue #1](https://github.com/falkorichter/hik-e02-open-apps/issues/1).
+> Until then, the APK is on [Releases](https://github.com/falkorichter/hik-e02-open-apps/releases/latest)
+> (debug-signed; switching to the F-Droid build later needs an uninstall).
+
+The app is meant for [F-Droid](https://f-droid.org). It qualifies on the
+technical side because it is Apache-2.0 licensed, has no proprietary
+dependencies, no tracking and no network access.
 
 What is in place:
 
@@ -386,10 +399,13 @@ Release process:
 2. Tag the commit `android-v<versionName>`, for example `android-v1.0.0`, and
    push the tag. Only `android-v*` tags count as app releases, so macOS changes
    don't trigger F-Droid updates.
-3. First release only: open a merge request on
-   <https://gitlab.com/fdroid/fdroiddata> adding the metadata file as
-   `metadata/falkorichter.opensource.android.hike02.yml`. After that,
-   F-Droid picks up new tags on its own.
+3. First release only (not before 7 March 2027, see above): fork
+   <https://gitlab.com/fdroid/fdroiddata>, add the metadata file as
+   `metadata/falkorichter.opensource.android.hike02.yml` with only the latest
+   version and its full commit hash, and open a merge request titled
+   "New app: HIK-Android" using the template. The text of the first
+   submission can be reused from fdroiddata!60919. After that, F-Droid picks
+   up new tags on its own.
 
 Checking the metadata with fdroidserver (`brew install fdroidserver`) in a
 fork of fdroiddata, after the tag has been pushed:
@@ -409,10 +425,11 @@ Notes:
 * The metadata file has no comments on purpose: `fdroid rewritemeta`
   removes them, and fdroiddata only accepts files that rewritemeta leaves
   unchanged.
-* In a local test (2026-12-06) with fdroidserver 2.4.6, `fdroid lint` only
-  reported `Categories 'Multimedia' is not valid`. That test setup had no
-  `config/categories.yml`, so the check must be repeated in a real fdroiddata
-  checkout. Pick another category from that file if needed.
+* Checked on 2026-12-06 in a real fdroiddata checkout with fdroidserver
+  2.4.6: `rewritemeta` leaves the file unchanged and `lint` passes
+  (`Multimedia` is a valid category there). A local `fdroid build` was not
+  possible because Homebrew's fdroidserver lacks `gradlew-fdroid`; F-Droid's
+  merge request pipeline builds the app instead.
 
 Open risk: the project uses very new build tools (AGP 9.4.1, Gradle 9.7.1,
 compileSdk 36). If F-Droid's build server isn't on those versions yet, a
