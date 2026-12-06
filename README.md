@@ -1,7 +1,7 @@
 # hik-e02-open-apps: open-source apps for the HIKMICRO E02 thermal camera
 
-Unofficial open-source apps for the HIKMICRO E02 thermal camera on **macOS**
-and **Android**. This project is not affiliated with HIKMICRO.
+Unofficial open-source apps for the HIKMICRO E02 thermal camera on **macOS**,
+**Android** and **iPad**. This project is not affiliated with HIKMICRO.
 
 The E02 has a USB "UVC" (webcam) mode. On Windows it works as a webcam, for
 example in HIKMICRO's "UVC Alarm App". On macOS it shows up as **"UVC
@@ -24,6 +24,10 @@ This repo contains:
   [Releases](https://github.com/falkorichter/hik-e02-open-apps/releases/latest).
   **F-Droid: not before 7 March 2027** – F-Droid only accepts apps that have
   been maintained for more than three months (see [F-Droid](#f-droid)).
+* **iPad app** (`ipad/`, HIK-iPad) shows the live image on an iPad with
+  USB-C (iPadOS 17+). iPadOS decodes the camera's frames with the 16×16
+  blocks in the wrong order; the app puts them back. **Tested on an iPad
+  (A16).** Build it with Xcode, see [`ipad/README.md`](ipad/README.md).
 
 See [Status](#status) for details.
 
@@ -39,6 +43,7 @@ See [Status](#status) for details.
 | `hikstream-swift` (Swift port, IOUSBHost) | Works: live view in Chrome, verified on the device. Handing the camera back on Ctrl+C not yet confirmed |
 | `make install-daemon` (launchd) | Written, not yet run |
 | Android app (`android/`) | Live view, snapshot and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; snapshots are the camera's original JPEG, about 7 KB; a 6.5 s test MP4 is valid H.264 480×640, 161 frames; both saved to the gallery) |
+| iPad app (`ipad/`) | Works: iPad (A16), iPadOS 27.2.1, live image 25–27 fps, upright 240×320 after fixing the block order, snapshots to Photos; built with a free Personal Team |
 | HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
 
 Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,
@@ -467,8 +472,10 @@ camera/HikCamExtension/                 CoreMediaIO camera extension + MJPEG cli
 docs/screenshot.png                     README screenshot (browser)
 docs/mac-e02.jpg                        README photo (E02 + Mac)
 docs/android-screenshot.png             README screenshot (Android app)
+docs/ipad-screenshot.jpg                README screenshot (iPad app)
 swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
 android/                                Android capture app HIK-Android (USB host API, snapshot + MP4)
+ipad/                                   iPad app HIK-iPad (system camera support + block fix), see ipad/README.md
 fastlane/metadata/android/en-US/        F-Droid/Play store listing for HIK-Android
 fdroid/                                 draft F-Droid metadata (for fdroiddata)
 LICENSE                                 Apache-2.0
