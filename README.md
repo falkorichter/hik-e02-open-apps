@@ -44,7 +44,7 @@ See [Status](#status) for details.
 | `make install-daemon` (launchd) | Written, not yet run |
 | Android app (`android/`) | Live view, snapshot and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; snapshots are the camera's original JPEG, about 7 KB; a 6.5 s test MP4 is valid H.264 480×640, 161 frames; both saved to the gallery) |
 | iPad app (`ipad/`) | Works: iPad (A16), iPadOS 27.2.1, live image 25–27 fps, upright 240×320 after fixing the block order, rotation, snapshots and MP4 recording to Photos; built with a free Personal Team |
-| HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
+| HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; signing needs a paid Apple Developer team (free Personal Teams are refused for System Extensions, verified 2026-12-06); never installed or tested |
 
 Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,
 Xcode 27.2, libusb 1.0.27 (Homebrew) and tuist 4.218.
@@ -256,9 +256,11 @@ Approaches that don't work:
 ### Build and install
 
 You need Xcode, [tuist](https://tuist.dev) and a development certificate whose
-team is allowed to use the **System Extension** capability. As far as I know,
-Apple only grants that to paid Apple Developer Program teams, not to free
-"Personal Team" accounts; this hasn't been verified yet.
+team is allowed to use the **System Extension** capability, which means a
+**paid Apple Developer Program** team. Verified on 2026-12-06 with a free
+Personal Team: Xcode refuses with "Personal development teams … do not
+support the System Extension capability". With a free account, use
+[OBS](#without-the-extension-obs) instead.
 
 ```sh
 export TUIST_DEVELOPMENT_TEAM=XXXXXXXXXX   # your team ID; kept out of the repo
