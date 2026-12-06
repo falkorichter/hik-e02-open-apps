@@ -1,6 +1,7 @@
 package falkorichter.opensource.android.hike02
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ContentValues
@@ -18,6 +19,8 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.SystemClock
 import android.provider.MediaStore
+import android.text.Html
+import android.text.method.LinkMovementMethod
 import android.view.WindowManager
 import android.widget.Button
 import android.widget.ImageView
@@ -76,6 +79,7 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.connect).setOnClickListener { connect() }
         findViewById<Button>(R.id.snapshot).setOnClickListener { snapshot() }
         recordButton.setOnClickListener { if (recorder == null) startRecording() else stopRecording() }
+        findViewById<Button>(R.id.info).setOnClickListener { showInfo() }
 
         val filter = IntentFilter().apply {
             addAction(ACTION_USB_PERMISSION)
@@ -228,6 +232,25 @@ class MainActivity : Activity() {
 
     private fun setStatus(text: String) {
         status.text = text
+    }
+
+    private fun showInfo() {
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        val html = """
+            Version $version<br><br>
+            Live view, snapshots and video for the HIKMICRO E02 thermal camera in UVC mode.
+            Unofficial: not affiliated with HIKMICRO.<br><br>
+            <a href="https://github.com/falkorichter/hik-e02-open-apps">Source code (GitHub)</a><br>
+            <a href="https://ifsmb.de/news/2026/12/06/thermal-camera-on-mac-and-android/">Blog post (English)</a> ·
+            <a href="https://ifsmb.de/news/2026/12/06/waermebildkamera-am-mac-und-android/">Deutsch</a><br>
+            <a href="https://github.com/falkorichter/hik-e02-open-apps/blob/main/LICENSE">License: Apache-2.0</a>
+        """.trimIndent()
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(getString(R.string.app_name))
+            .setMessage(Html.fromHtml(html, Html.FROM_HTML_MODE_COMPACT))
+            .setPositiveButton(android.R.string.ok, null)
+            .show()
+        dialog.findViewById<TextView>(android.R.id.message)?.movementMethod = LinkMovementMethod.getInstance()
     }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_SHORT).show()
