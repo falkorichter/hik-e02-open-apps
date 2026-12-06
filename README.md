@@ -24,6 +24,8 @@ This repo contains:
 
 See [Status](#status) for details.
 
+![The E02 in front of a MacBook: the browser shows the same live thermal image as the camera's display](docs/mac-e02.jpg)
+
 ![Live E02 view in the browser](docs/screenshot.png)
 
 ## Status
@@ -445,7 +447,9 @@ packaging/org.hikmikro.hikstream.plist  LaunchDaemon
 camera/Project.swift                    tuist manifest (HikCam app + extension)
 camera/HikCam/                          host app: installs the extension, preview
 camera/HikCamExtension/                 CoreMediaIO camera extension + MJPEG client
-docs/screenshot.png                     README screenshot
+docs/screenshot.png                     README screenshot (browser)
+docs/mac-e02.jpg                        README photo (E02 + Mac)
+docs/android-screenshot.png             README screenshot (Android app)
 swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
 android/                                Android capture app HIK-Android (USB host API, snapshot + MP4)
 fastlane/metadata/android/en-US/        F-Droid/Play store listing for HIK-Android
