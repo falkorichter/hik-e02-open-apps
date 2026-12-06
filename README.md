@@ -491,7 +491,7 @@ The update is a single file, `digicap.dav`, copied to the camera's storage:
 |---|---|---|
 | `hikstream` / `hikstream-swift` (macOS) | ✅ 240×320 MJPEG, ~30 fps | not retested yet |
 | HIK-Android (Pixel 10 Pro) | ✅ 240×320, ~25 fps, snapshot + MP4 | ✅ 240×320, 25 fps (2026-12-06) |
-| HIK-iPad (iPad A16) | ✅ 25–27 fps with the block fix | not retested yet |
+| HIK-iPad (iPad A16) | ✅ 25–27 fps with the block fix | ✅ works (2026-12-06) |
 | macOS system camera (QuickTime etc.) | ❌ 0 frames (decoder rejects 240×320) | not retested yet |
 | UVC USB ID / `bcdDevice` | `2bdf:017f` / 0.10 | `2bdf:017f` / 0.10 |
 | UVC serial number | `530550000000100` | `EA1319354` (now the same as in USB Drive mode) |
