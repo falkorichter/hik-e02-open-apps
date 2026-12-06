@@ -487,7 +487,7 @@ The update is a single file, `digicap.dav`, copied to the camera's storage:
 
 ### Tested firmware
 
-| | V5.5.61 build 240205 (inferred¹) | V5.5.112 build 260205 |
+| | V5.5.61 build 240205 (inferred¹) | V5.5.112 build 260205 (read from the camera²) |
 |---|---|---|
 | `hikstream` / `hikstream-swift` (macOS) | ✅ 240×320 MJPEG, ~30 fps | not retested yet |
 | HIK-Android (Pixel 10 Pro) | ✅ 240×320, ~25 fps, snapshot + MP4 | ✅ 240×320, 25 fps (2026-12-06) |
@@ -504,6 +504,10 @@ mode and 4.19 in USB Drive mode on both); the camera shows it under
 **Settings → Device Information**. HIK-Android, `hikstream` and HIK-iPad
 don't depend on the serial number or the audio function, so those changes
 don't matter to them.
+
+² Settings → Device Information → Firmware on the camera, read on the Pixel
+through HIK-Android's live image (the app shows the camera's own screen) with
+`adb exec-out screencap`.
 
 The firmware download is HIKMICRO's and is not part of this repository.
 Updating from the Android app is tracked in
