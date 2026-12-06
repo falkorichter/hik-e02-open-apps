@@ -10,8 +10,8 @@ android {
         applicationId = "falkorichter.opensource.android.hike02"
         minSdk = 29          // MediaStore RELATIVE_PATH, no storage permission needed
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
     }
 
     buildTypes {
