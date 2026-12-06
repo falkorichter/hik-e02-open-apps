@@ -485,6 +485,26 @@ The update is a single file, `digicap.dav`, copied to the camera's storage:
 5. Check **Settings → Device Information**, delete `digicap.dav` from the
    drive if it is still there, and set the USB mode back to **UVC**.
 
+### Tested firmware
+
+| | V5.5.61 build 240205 (inferred¹) | V5.5.112 build 260205 |
+|---|---|---|
+| `hikstream` / `hikstream-swift` (macOS) | ✅ 240×320 MJPEG, ~30 fps | not retested yet |
+| HIK-Android (Pixel 10 Pro) | ✅ 240×320, ~25 fps, snapshot + MP4 | ✅ 240×320, 25 fps (2026-12-06) |
+| HIK-iPad (iPad A16) | ✅ 25–27 fps with the block fix | not retested yet |
+| macOS system camera (QuickTime etc.) | ❌ 0 frames (decoder rejects 240×320) | not retested yet |
+| UVC USB ID / `bcdDevice` | `2bdf:017f` / 0.10 | `2bdf:017f` / 0.10 |
+| UVC serial number | `530550000000100` | `EA1319354` (now the same as in USB Drive mode) |
+| UVC audio function (Android `hasAudio`) | yes | no |
+
+¹ Not read from the camera: the folder `Firmware_E01 E02_V5.5.61_240205`
+was still on its storage from the previous update (November 2024). The USB
+descriptors don't carry the firmware version (`bcdDevice` is 0.10 in UVC
+mode and 4.19 in USB Drive mode on both); the camera shows it under
+**Settings → Device Information**. HIK-Android, `hikstream` and HIK-iPad
+don't depend on the serial number or the audio function, so those changes
+don't matter to them.
+
 The firmware download is HIKMICRO's and is not part of this repository.
 Updating from the Android app is tracked in
 [issue #3](https://github.com/falkorichter/hik-e02-open-apps/issues/3).
