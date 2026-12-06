@@ -21,6 +21,7 @@ This repo has two parts:
 | Part | State |
 |---|---|
 | `hikstream` (USB → HTTP MJPEG) | Works: about 30 fps live view in Chrome, verified on the device |
+| `hikstream-swift` (Swift port, IOUSBHost) | Works: live view in Chrome, verified on the device. Handing the camera back on Ctrl+C not yet confirmed |
 | `make install-daemon` (launchd) | Written, not yet run |
 | HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
 
@@ -126,6 +127,66 @@ can't show the camera directly either.
 the bulk stream, uses the payload headers (frame ID toggle and end-of-frame
 bit) to put each frame back together, checks that it starts with a JPEG
 marker (`FFD8`), and passes it through unchanged. No transcoding.
+
+## Swift version: `hikstream-swift`
+
+`swift/` contains a Swift port of `hikstream`, kept alongside the C version.
+It works the same way, with the same URLs, port, viewer page and `sudo`
+requirement, but uses Apple's **IOUSBHost** framework instead of libusb. It
+needs only Xcode or the Swift toolchain, with no Homebrew dependency even at
+build time.
+
+```sh
+make hikstream-swift          # = swift build -c release --package-path swift
+sudo ./hikstream-swift        # or: sudo ./hikstream-swift 9000
+make install-daemon BIN=hikstream-swift   # run the Swift version as the daemon
+```
+
+| | C (`hikstream`) | Swift (`hikstream-swift`) |
+|---|---|---|
+| USB access | libusb 1.0 (linked statically) | IOUSBHost (system framework) |
+| Taking the camera from macOS | `libusb_detach_kernel_driver` (re-enumerates with capture) | `IOUSBHostDevice(…, options: .deviceCapture)` |
+| Giving it back | `libusb_attach_kernel_driver` | `destroy()`: macOS resets the device and re-attaches its driver |
+| HTTP | BSD sockets + pthreads | Network framework (`NWListener`) |
+| Build | `cc` + `make` | `swift build` |
+| Binary | about 100 KB, system frameworks only | about 140 KB, system frameworks + Swift runtime (built into macOS) |
+
+`.deviceCapture` normally requires the `com.apple.vm.device-access`
+entitlement. According to Apple's header, root doesn't need it, which is why
+`sudo` is enough. This is confirmed on the device.
+
+What happens on the device: capturing it terminates `UVCAssistant`. The
+interface for video streaming is still there afterwards, without a driver,
+and opens directly. The code also has a fallback that selects the USB
+configuration again if it isn't. The UVC handshake then works exactly like
+the C version.
+
+IOUSBHost pitfalls found while porting:
+
+* Many methods are only available under `__`-prefixed Swift names (for
+  example `IOUSBHostDevice(__ioService:options:queue:interestHandler:)`,
+  `__send(_:data:bytesTransferred:completionTimeout:)` and
+  `pipe.__sendIORequest(with:bytesTransferred:completionTimeout:)`).
+  `swift-synthesize-interface` doesn't list them, but they compile.
+* Buffers from `ioData(withCapacity:)` have a **fixed length**. Setting
+  `.length` throws `ioDataSetLengthException` ("Length can not be modified for
+  ioData buffer") and kills the process. Allocate the buffer once and read
+  the received byte count from `bytesTransferred`.
+  (`data(withCapacity:options:)` is the newer API but requires macOS 26.4.)
+* `kIOMessageServiceIsTerminated` isn't imported into Swift (it's a C macro).
+  It's defined by hand as `0xE0000010`.
+* If the process crashes, the camera isn't handed back cleanly. Unplug and
+  replug it.
+
+Layout:
+
+```
+swift/Package.swift
+swift/Sources/hikstream/main.swift        startup, signals, reader thread
+swift/Sources/hikstream/UVCCamera.swift   IOUSBHost capture, UVC PROBE/COMMIT, bulk reads, frame assembly
+swift/Sources/hikstream/HTTPServer.swift  NWListener server + latest-frame store
+swift/Sources/hikstream/IndexHTML.swift   viewer page
+```
 
 ## Run hikstream in the background (launchd)
 
@@ -240,7 +301,8 @@ camera/Project.swift                    tuist manifest (HikCam app + extension)
 camera/HikCam/                          host app: installs the extension, preview
 camera/HikCamExtension/                 CoreMediaIO camera extension + MJPEG client
 docs/screenshot.png                     README screenshot
-Makefile                                hikstream, install-daemon, uninstall-daemon, camera, clean
+swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
+Makefile                                hikstream, hikstream-swift, install-daemon [BIN=…], uninstall-daemon, camera, clean
 ```
 
 ## Troubleshooting

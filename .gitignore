@@ -1,7 +1,9 @@
-hikstream
+/hikstream
 *.zip
 build/
 camera/*.xcodeproj
 camera/*.xcworkspace
 camera/Derived/
 .DS_Store
+/hikstream-swift
+swift/.build/
