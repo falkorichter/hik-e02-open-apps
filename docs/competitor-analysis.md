@@ -48,7 +48,7 @@ The pattern is stark. Every row with a polished GUI decodes through AVFoundation
 
 **E02 column, how it was estimated.** Not tested with each tool; derived from the frame path. macOS's own camera stack (AVFoundation, and Qt Multimedia on top of it) delivers **0 frames** from the E02's 240×320 MJPEG (tested with QuickTime and hikstream's diagnostics), so every AVFoundation viewer is marked ❌. Tools that read the raw USB stream could work, because each frame is an ordinary 240×320 4:2:0 JPEG that libjpeg/OpenCV decode fine (hik-e02-open-apps does exactly this on Android and macOS); on macOS they need root to take the device from Apple's driver. Camera controls matter little for the E02: it exposes almost none over UVC.
 
-**QUVCView itself (Qt 6 build, tested 2026-12-06):** starts, lists the E02 as "UVC Camera", but connecting fails with `UVC Error:-4 No such device` and no formats appear: without root, libuvc can't take the camera from macOS's driver. Running it with sudo is untested.
+**QUVCView itself (Qt 6 build, tested 2026-12-06):** starts, lists the E02 as "UVC Camera", but connecting fails with `UVC Error:-4 No such device` and no formats appear: without root, libuvc can't take the camera from macOS's driver. **Update 2026-12-07:** with a fix for a serial-number bug ([PR #3](https://github.com/erikmwerner/QUVCView/pull/3)) and run with sudo, it streams the E02 at ~25 fps with a correct image; see [QUVCView with the E02](quvcview.md).
 
 ## Pre-2024 baseline: dormant on Mac, alive on Linux
 

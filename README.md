@@ -492,6 +492,7 @@ The update is a single file, `digicap.dav`, copied to the camera's storage:
 | `hikstream` / `hikstream-swift` (macOS) | ✅ 240×320 MJPEG, ~30 fps | not retested yet |
 | HIK-Android (Pixel 10 Pro) | ✅ 240×320, ~25 fps, snapshot + MP4 | ✅ 240×320, 25 fps (2026-12-06) |
 | HIK-iPad (iPad A16) | ✅ 25–27 fps with the block fix | ✅ works (2026-12-06) |
+| [QUVCView](docs/quvcview.md) (Qt 6 build, run with sudo) | not tested | ✅ 240×320, ~25 fps (2026-12-07) |
 | macOS system camera (QuickTime etc.) | ❌ 0 frames (decoder rejects 240×320) | not retested yet |
 | UVC USB ID / `bcdDevice` | `2bdf:017f` / 0.10 | `2bdf:017f` / 0.10 |
 | UVC serial number | `530550000000100` | `EA1319354` (now the same as in USB Drive mode) |
@@ -515,7 +516,9 @@ Updating from the Android app is tracked in
 
 ## Similar software
 
-Is there other free software that does this? As of December 2026, no: see the
+Is there other free software that does this? One older app does, with fixes:
+[QUVCView with the E02](docs/quvcview.md) (needs sudo). Otherwise, as of
+December 2026, no: see the
 [competitor analysis](docs/competitor-analysis.md) of UVC viewers and HIKMICRO
 tools that appeared since November 2024, with an estimate of which could show
 the E02's image on a Mac.
@@ -545,6 +548,7 @@ docs/android-screenshot.png             README screenshot (Android app)
 docs/ipad-screenshot.jpg                README screenshot (iPad app)
 docs/firmware-update.jpg                README photo (firmware update on the E02)
 docs/competitor-analysis.md             Similar free UVC / thermal-camera software (Dec 2026)
+docs/quvcview.md, docs/quvcview-e02.jpg QUVCView on macOS with the E02 (fixes, sudo, screenshot)
 swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
 android/                                Android capture app HIK-Android (USB host API, snapshot + MP4)
 ipad/                                   iPad app HIK-iPad (system camera support + block fix), see ipad/README.md
