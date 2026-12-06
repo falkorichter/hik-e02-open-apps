@@ -1,0 +1,1 @@
+Erste Version: Livebild, JPEG-Fotos und MP4-Aufnahmen für die HIKMICRO E02 im UVC-Modus.

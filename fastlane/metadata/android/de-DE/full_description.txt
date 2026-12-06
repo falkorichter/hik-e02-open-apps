@@ -1,0 +1,13 @@
+<p>Inoffizielle Open-Source-App für die Wärmebildkamera <b>HIKMICRO E02</b>. Sie steht in keiner Verbindung zu HIKMICRO.</p>
+
+<p>Stell den USB-Modus der E02 auf <b>UVC</b> und verbinde sie mit einem USB-C-Kabel oder OTG-Adapter mit dem Handy. Die App zeigt das Livebild der Kamera und kann es speichern:</p>
+<ul>
+<li><b>Livebild</b> des Kamera-Displays (240×320, etwa 25 Bilder pro Sekunde), mit Temperaturanzeige (Mitte, Maximum, Minimum), Farbskala und Emissionsgrad</li>
+<li><b>Fotos</b>: das Original-JPEG der Kamera, gespeichert unter Pictures/HIKMICRO</li>
+<li><b>Videoaufnahme</b>: H.264-MP4, gespeichert unter Movies/HIKMICRO</li>
+<li>Startet automatisch, wenn die Kamera eingesteckt wird</li>
+</ul>
+
+<p>Die App spricht die Kamera direkt über die USB-Host-Schnittstelle von Android an. Sie braucht kein Root, keinen Internetzugang und keine zusätzlichen Bibliotheken. Android verlangt für jedes USB-Videogerät die Kamera-Berechtigung; die App nutzt sie nur, um die E02 zu öffnen.</p>
+
+<p>Hinweis: Die E02 sendet ein Bild ihres eigenen Displays, keine Temperatur-Rohdaten. Temperaturen lassen sich deshalb nur an der Anzeige im Bild ablesen.</p>
