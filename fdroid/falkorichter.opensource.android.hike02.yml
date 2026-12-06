@@ -1,5 +1,3 @@
-# Draft for https://gitlab.com/fdroid/fdroiddata (metadata/falkorichter.opensource.android.hike02.yml).
-# Check with `fdroid lint` / `fdroid build -v -l falkorichter.opensource.android.hike02` before submitting.
 Categories:
   - Multimedia
 License: Apache-2.0
@@ -21,7 +19,6 @@ Builds:
       - yes
 
 AutoUpdateMode: Version
-# The repo also contains the macOS tools; only android-v* tags are app releases.
 UpdateCheckMode: Tags ^android-v.*$
 CurrentVersion: 1.0.0
 CurrentVersionCode: 1

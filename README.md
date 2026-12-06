@@ -386,9 +386,31 @@ Release process:
    don't trigger F-Droid updates.
 3. First release only: open a merge request on
    <https://gitlab.com/fdroid/fdroiddata> adding the metadata file as
-   `metadata/falkorichter.opensource.android.hike02.yml`. Run `fdroid lint`
-   and `fdroid build` first if possible. After that, F-Droid picks up new
-   tags on its own.
+   `metadata/falkorichter.opensource.android.hike02.yml`. After that,
+   F-Droid picks up new tags on its own.
+
+Checking the metadata with fdroidserver (`brew install fdroidserver`) in a
+fork of fdroiddata, after the tag has been pushed:
+
+```sh
+git clone --depth 1 https://gitlab.com/<you>/fdroiddata.git && cd fdroiddata
+cp <this repo>/fdroid/falkorichter.opensource.android.hike02.yml metadata/
+fdroid readmeta                                            # parses?
+fdroid rewritemeta falkorichter.opensource.android.hike02  # must leave the file unchanged
+fdroid lint falkorichter.opensource.android.hike02         # categories come from config/categories.yml
+fdroid checkupdates --allow-dirty falkorichter.opensource.android.hike02  # finds the android-v* tag?
+fdroid build -v -l falkorichter.opensource.android.hike02  # full build from source, like the build server
+```
+
+Notes:
+
+* The metadata file has no comments on purpose: `fdroid rewritemeta`
+  removes them, and fdroiddata only accepts files that rewritemeta leaves
+  unchanged.
+* In a local test (2026-12-06) with fdroidserver 2.4.6, `fdroid lint` only
+  reported `Categories 'Multimedia' is not valid`. That test setup had no
+  `config/categories.yml`, so the check must be repeated in a real fdroiddata
+  checkout. Pick another category from that file if needed.
 
 Open risk: the project uses very new build tools (AGP 9.4.1, Gradle 9.7.1,
 compileSdk 36). If F-Droid's build server isn't on those versions yet, a
