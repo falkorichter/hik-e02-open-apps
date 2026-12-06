@@ -1,0 +1,1 @@
+Store-Eintrag: Titelbild und deutsche Texte. Build: kein Abhängigkeits-Infoblock mehr in der APK. Keine Änderungen an der Bedienung.

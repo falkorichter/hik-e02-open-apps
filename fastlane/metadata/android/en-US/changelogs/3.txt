@@ -1,0 +1,1 @@
+Store listing: feature graphic and German texts. Build: no dependency-info block in the APK. No changes to how the app works.
