@@ -12,14 +12,14 @@ RepoType: git
 Repo: https://github.com/falkorichter/hik-e02-open-apps.git
 
 Builds:
-  - versionName: 1.0.2
-    versionCode: 3
-    commit: 3bdb75fd942828fcd0614c477728c9acd8192c15
+  - versionName: 1.0.3
+    versionCode: 4
+    commit: 758bd881292ba0eb51e1ae4a5883ff1a405c49c9
     subdir: android/app
     gradle:
       - yes
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^android-v.*$
-CurrentVersion: 1.0.2
-CurrentVersionCode: 3
+CurrentVersion: 1.0.3
+CurrentVersionCode: 4
