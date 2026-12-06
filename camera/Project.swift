@@ -6,6 +6,7 @@ let team = Environment.developmentTeam.getString(default: "")
 let baseSettings: SettingsDictionary = [
     "DEVELOPMENT_TEAM": .string(team),
     "CODE_SIGN_STYLE": "Automatic",
+    "CODE_SIGN_IDENTITY": "Apple Development",
     "ENABLE_HARDENED_RUNTIME": "YES",
     "MACOSX_DEPLOYMENT_TARGET": "13.0",
     "SWIFT_VERSION": "5.0",

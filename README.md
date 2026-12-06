@@ -44,7 +44,7 @@ See [Status](#status) for details.
 | `make install-daemon` (launchd) | Written, not yet run |
 | Android app (`android/`) | Live view, snapshot and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; snapshots are the camera's original JPEG, about 7 KB; a 6.5 s test MP4 is valid H.264 480×640, 161 frames; both saved to the gallery) |
 | iPad app (`ipad/`) | Works: iPad (A16), iPadOS 27.2.1, live image 25–27 fps, upright 240×320 after fixing the block order, rotation, snapshots and MP4 recording to Photos; built with a free Personal Team |
-| HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
+| HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; signing needs a paid Apple Developer team (free Personal Teams are refused for System Extensions, verified 2026-12-06); never installed or tested |
 
 Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,
 Xcode 27.2, libusb 1.0.27 (Homebrew) and tuist 4.218.
@@ -256,9 +256,11 @@ Approaches that don't work:
 ### Build and install
 
 You need Xcode, [tuist](https://tuist.dev) and a development certificate whose
-team is allowed to use the **System Extension** capability. As far as I know,
-Apple only grants that to paid Apple Developer Program teams, not to free
-"Personal Team" accounts; this hasn't been verified yet.
+team is allowed to use the **System Extension** capability, which means a
+**paid Apple Developer Program** team. Verified on 2026-12-06 with a free
+Personal Team: Xcode refuses with "Personal development teams … do not
+support the System Extension capability". With a free account, use
+[OBS](#without-the-extension-obs) instead.
 
 ```sh
 export TUIST_DEVELOPMENT_TEAM=XXXXXXXXXX   # your team ID; kept out of the repo
@@ -320,7 +322,7 @@ support, which would most likely have the same problem with the frame size.
 | Snapshot | The original JPEG from the camera, unchanged, saved to **Pictures/HIKMICRO** (MediaStore, no storage permission) |
 | Record | H.264 MP4 at 480×640 (twice the source, for player compatibility), 30 fps, about 4 Mbit/s, saved to **Movies/HIKMICRO** (MediaCodec input surface + MediaMuxer) |
 | Auto-start | Plugging in the E02 (`USB_DEVICE_ATTACHED` filter for `2bdf:017f`) opens the app and grants USB permission |
-| App | **HIK-Android**, ID `falkorichter.opensource.android.hike02`, version 1.0.2 (versionCode 3) |
+| App | **HIK-Android**, ID `falkorichter.opensource.android.hike02`, version 1.0.3 (versionCode 4) |
 | Requirements | Android 10+ (minSdk 29), a phone with USB host/OTG support |
 | Dependencies | None: plain platform `Activity`, no AndroidX |
 
@@ -394,7 +396,7 @@ What is in place:
 |---|---|
 | License | `LICENSE` (Apache-2.0) |
 | Store listing | `fastlane/metadata/android/en-US/`: title, short and full description, 512 px icon, 1024×500 feature graphic, 3 phone screenshots (live view, recording, snapshot), changelogs; `de-DE/`: German texts and changelogs (images fall back to en-US) |
-| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk`, which F-Droid builds and signs itself. It needs network access once to fetch the lint tool. |
+| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk` (about 1.5 MB with R8; the UI uses Jetpack Compose with Material 3), which F-Droid builds and signs itself. It needs network access once to fetch the lint tool and the Compose libraries from Google's Maven repository. The debug APK is about 29 MB. |
 | F-Droid metadata | Draft in `fdroid/falkorichter.opensource.android.hike02.yml`: Gradle build in `android/app`, built from tag `android-v1.0.2` (full commit hash, as fdroiddata requires) |
 
 Release process:

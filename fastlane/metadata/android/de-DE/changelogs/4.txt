@@ -1,0 +1,1 @@
+Viel kleinere App: etwa 40 KB statt 2 MB (ungenutzter Kotlin-Bibliothekscode wird beim Bauen entfernt). Neuer Info-Knopf mit Version, Quellcode, Blogbeitrag und Lizenz.
