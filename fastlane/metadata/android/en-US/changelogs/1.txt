@@ -1,0 +1,1 @@
+First release: live view, JPEG snapshots and MP4 recording for the HIKMICRO E02 in UVC mode.

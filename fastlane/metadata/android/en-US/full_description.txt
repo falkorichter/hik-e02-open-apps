@@ -1,0 +1,13 @@
+<p>Unofficial open-source app for the <b>HIKMICRO E02</b> thermal camera. It is not affiliated with HIKMICRO.</p>
+
+<p>Set the E02's USB mode to <b>UVC</b> and connect it to your phone with a USB-C cable or OTG adapter. The app shows the camera's live picture and can save it:</p>
+<ul>
+<li><b>Live view</b> of the camera's screen (240×320, about 25 fps), including the temperature overlay (center, max, min), color bar and emissivity</li>
+<li><b>Snapshots</b>: the original JPEG from the camera, saved to Pictures/HIKMICRO</li>
+<li><b>Video recording</b>: H.264 MP4, saved to Movies/HIKMICRO</li>
+<li>Opens automatically when the camera is plugged in</li>
+</ul>
+
+<p>The app talks to the camera directly through Android's USB host API. It needs no root, no network access and no extra libraries. Android requires the Camera permission for any USB video device; the app only uses it to open the E02.</p>
+
+<p>Note: the E02 sends a picture of its own display, not raw temperature data, so temperatures can only be read from the on-screen overlay.</p>

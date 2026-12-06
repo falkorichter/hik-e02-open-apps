@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- HIKMICRO E02 in UVC mode: 2bdf:017f -->
+    <usb-device vendor-id="11231" product-id="383" />
+</resources>

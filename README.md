@@ -1,18 +1,28 @@
-# hik-e02-mac: HIKMICRO E02 live view and webcam on macOS
+# hik-e02-open-apps: open-source apps for the HIKMICRO E02 thermal camera
 
-The HIKMICRO E02 thermal camera has a USB "UVC" (webcam) mode. On Windows it
-works as a webcam, for example in HIKMICRO's "UVC Alarm App". On macOS it shows
-up as **"UVC Camera"**, but QuickTime, Photo Booth, Chrome, Zoom and other apps
-only show a black picture.
+Unofficial open-source apps for the HIKMICRO E02 thermal camera on **macOS**
+and **Android**. This project is not affiliated with HIKMICRO.
 
-This repo has two parts:
+The E02 has a USB "UVC" (webcam) mode. On Windows it works as a webcam, for
+example in HIKMICRO's "UVC Alarm App". On macOS it shows up as **"UVC
+Camera"**, but QuickTime, Photo Booth, Chrome, Zoom and other apps only show a
+black picture (see [Root cause](#root-cause-why-it-doesnt-work-in-quicktime)).
 
-* **`hikstream`** reads the camera directly over USB and serves the live
-  picture at `http://localhost:8765/`, to a browser, OBS or anything that
+This repo contains:
+
+* **`hikstream`** (macOS, C) reads the camera directly over USB and serves the
+  live picture at `http://localhost:8765/`, to a browser, OBS or anything that
   understands MJPEG. **Tested and working.**
-* **HikCam** is a CoreMediaIO camera extension that turns that stream into a
-  regular macOS camera called "HIKMICRO E02", for QuickTime, Zoom and Meet.
-  **It compiles but hasn't been signed or run yet** (see [Status](#status)).
+* **`hikstream-swift`** (macOS, Swift) is the same program built on Apple's
+  IOUSBHost framework instead of libusb. **Tested and working.**
+* **HikCam** (macOS) is a CoreMediaIO camera extension that turns that stream
+  into a regular macOS camera called "HIKMICRO E02", for QuickTime, Zoom and
+  Meet. **It compiles but hasn't been signed or run yet.**
+* **Android app** (`android/`) captures from the E02 over USB OTG, with live
+  view, snapshots and MP4 recording, and needs no root. **Live view and
+  recording tested on a Pixel 10 Pro.**
+
+See [Status](#status) for details.
 
 ![Live E02 view in the browser](docs/screenshot.png)
 
@@ -23,6 +33,7 @@ This repo has two parts:
 | `hikstream` (USB → HTTP MJPEG) | Works: about 30 fps live view in Chrome, verified on the device |
 | `hikstream-swift` (Swift port, IOUSBHost) | Works: live view in Chrome, verified on the device. Handing the camera back on Ctrl+C not yet confirmed |
 | `make install-daemon` (launchd) | Written, not yet run |
+| Android app (`android/`) | Live view and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; a 6.5 s test MP4 is valid H.264 480×640, 161 frames, saved to the gallery). Snapshot not yet tested |
 | HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
 
 Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,
@@ -281,6 +292,118 @@ Add a *Media Source* in OBS (uncheck "Local File", input
 `http://localhost:8765/stream.mjpg`), then click **Start Virtual Camera**.
 "OBS Virtual Camera" then appears in every app. This route hasn't been tested.
 
+## Android app (`android/`)
+
+![Android app on a Pixel 10 Pro](docs/android-screenshot.png)
+
+An experimental Android app that captures from the E02 directly over USB OTG,
+with live view, **snapshots** and **MP4 recording**. Android needs neither
+root nor a helper. Its USB host API lets an app claim the camera after a
+one-time permission prompt, so the app speaks UVC itself. It uses the same
+protocol as `hikstream`: PROBE/COMMIT MJPEG, bulk reads, and rebuilding each
+frame from the payload headers. It doesn't rely on Android's own UVC camera
+support, which would most likely have the same problem with the frame size.
+
+| | |
+|---|---|
+| Live view | `ImageView`, frames decoded with `BitmapFactory`; shows resolution and fps |
+| Snapshot | The original JPEG from the camera, unchanged, saved to **Pictures/HIKMICRO** (MediaStore, no storage permission) |
+| Record | H.264 MP4 at 480×640 (twice the source, for player compatibility), 30 fps, about 4 Mbit/s, saved to **Movies/HIKMICRO** (MediaCodec input surface + MediaMuxer) |
+| Auto-start | Plugging in the E02 (`USB_DEVICE_ATTACHED` filter for `2bdf:017f`) opens the app and grants USB permission |
+| App | **HIK-Android**, ID `falkorichter.opensource.android.hike02`, version 1.0.0 (versionCode 1) |
+| Requirements | Android 10+ (minSdk 29), a phone with USB host/OTG support |
+| Dependencies | None: plain platform `Activity`, no AndroidX |
+
+Build and install:
+
+```sh
+cd android
+export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"   # JDK 17–21
+./gradlew assembleDebug
+~/Library/Android/sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or open `android/` in Android Studio. It was built with AGP 9.4.1 (built-in
+Kotlin), Gradle 9.7.1 and compileSdk/targetSdk 36.
+
+Use it like this: set the E02's USB mode to **UVC**, connect it to the phone
+(USB-C cable or OTG adapter), and tap **OK** on "Open HIK-Android?".
+
+Permissions (Android shows both prompts on first use):
+
+1. **USB access:** when the E02 is plugged in, Android lists every app that
+   handles USB cameras. Pick **HIK-Android** and tick "Always open…" so it
+   doesn't ask again.
+2. **Camera:** Android requires the regular `CAMERA` runtime permission to
+   open *any* USB video class device. Without it, `openDevice()` returns null
+   and logcat shows `UsbUserPermissionManager: Camera permission required for
+   USB video class devices`. Choose **"While using the app"**. Android has no
+   "Always" option for the camera, and this choice is permanent.
+
+Debugging over Wi-Fi (the phone's USB port is taken by the camera):
+
+```sh
+android/tools/adb-qr-pair.swift   # QR code in the terminal (and in Preview); scan it under
+                                  # Developer options → Wireless debugging → Pair device with QR code
+adb logcat -s UvcCamera           # "streaming, max payload 16384" = camera running
+```
+
+The pairing script needs no extra tools: it makes the QR code
+(`WIFI:T:ADB;S:<name>;P:<password>;;`) with Core Image, waits for the phone's
+`_adb-tls-pairing._tcp` mDNS service, and runs `adb pair`. If `adb devices`
+is still empty after pairing, run `adb kill-server` once; the restarted
+server finds the phone's `_adb-tls-connect._tcp` service and connects.
+
+Other things to watch for:
+
+* `claimInterface(…, force = true)` detaches the kernel `uvcvideo` driver if
+  the phone has one bound.
+* `bulkTransfer` returns -1 both for timeouts and for real errors. The app
+  stops after 50 failures in a row (for example when the camera is
+  unplugged).
+
+### F-Droid
+
+The app is being prepared for [F-Droid](https://f-droid.org). It qualifies
+because it is Apache-2.0 licensed, has no proprietary dependencies, no
+tracking and no network access.
+
+What is in place:
+
+| | |
+|---|---|
+| License | `LICENSE` (Apache-2.0) |
+| Store listing | `fastlane/metadata/android/en-US/`: title, short and full description, 512 px icon, phone screenshot, `changelogs/1.txt` |
+| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk`, which F-Droid builds and signs itself. It needs network access once to fetch the lint tool. |
+| F-Droid metadata | Draft in `fdroid/falkorichter.opensource.android.hike02.yml`: Gradle build in `android/app`, built from tag `android-v1.0.0` |
+
+Release process:
+
+1. Bump `versionCode`/`versionName` in `android/app/build.gradle.kts` and
+   add `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`.
+2. Tag the commit `android-v<versionName>`, for example `android-v1.0.0`, and
+   push the tag. Only `android-v*` tags count as app releases, so macOS changes
+   don't trigger F-Droid updates.
+3. First release only: open a merge request on
+   <https://gitlab.com/fdroid/fdroiddata> adding the metadata file as
+   `metadata/falkorichter.opensource.android.hike02.yml`. Run `fdroid lint`
+   and `fdroid build` first if possible. After that, F-Droid picks up new
+   tags on its own.
+
+Open risk: the project uses very new build tools (AGP 9.4.1, Gradle 9.7.1,
+compileSdk 36). If F-Droid's build server isn't on those versions yet, a
+version step down may be needed.
+
+Layout:
+
+```
+android/app/src/main/java/falkorichter/opensource/android/hike02/UvcCamera.kt     USB claim, UVC PROBE/COMMIT, bulk read, frame assembly
+android/app/src/main/java/falkorichter/opensource/android/hike02/Mp4Recorder.kt   MediaCodec H.264 + MediaMuxer
+android/app/src/main/java/falkorichter/opensource/android/hike02/MainActivity.kt  permission flow, preview, snapshot, record
+android/app/src/main/res/xml/device_filter.xml              2bdf:017f
+android/tools/adb-qr-pair.swift                             wireless adb pairing by QR code
+```
+
 ## HIKMICRO software
 
 * HIKMICRO's downloads are at
@@ -302,6 +425,10 @@ camera/HikCam/                          host app: installs the extension, previe
 camera/HikCamExtension/                 CoreMediaIO camera extension + MJPEG client
 docs/screenshot.png                     README screenshot
 swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
+android/                                Android capture app HIK-Android (USB host API, snapshot + MP4)
+fastlane/metadata/android/en-US/        F-Droid/Play store listing for HIK-Android
+fdroid/                                 draft F-Droid metadata (for fdroiddata)
+LICENSE                                 Apache-2.0
 Makefile                                hikstream, hikstream-swift, install-daemon [BIN=…], uninstall-daemon, camera, clean
 ```
 
@@ -326,3 +453,8 @@ Makefile                                hikstream, hikstream-swift, install-daem
   `security find-identity -p codesigning`.
 * **`CoreSimulator is out of date`** or a `DVTCoreDeviceCore` plug-in error
   from xcodebuild: run `sudo xcodebuild -runFirstLaunch`.
+
+## License
+
+[Apache-2.0](LICENSE). HIKMICRO is a trademark of its owner. This project is
+not affiliated with HIKMICRO.

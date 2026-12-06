@@ -1,0 +1,1 @@
+Live view, snapshots and video for the HIKMICRO E02 thermal camera over USB

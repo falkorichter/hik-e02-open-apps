@@ -1,0 +1,27 @@
+# Draft for https://gitlab.com/fdroid/fdroiddata (metadata/falkorichter.opensource.android.hike02.yml).
+# Check with `fdroid lint` / `fdroid build -v -l falkorichter.opensource.android.hike02` before submitting.
+Categories:
+  - Multimedia
+License: Apache-2.0
+AuthorName: Falko Richter
+SourceCode: https://github.com/falkorichter/hik-e02-open-apps
+IssueTracker: https://github.com/falkorichter/hik-e02-open-apps/issues
+
+AutoName: HIK-Android
+
+RepoType: git
+Repo: https://github.com/falkorichter/hik-e02-open-apps.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: android-v1.0.0
+    subdir: android/app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+# The repo also contains the macOS tools; only android-v* tags are app releases.
+UpdateCheckMode: Tags ^android-v.*$
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1
