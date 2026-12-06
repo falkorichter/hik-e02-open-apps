@@ -322,7 +322,7 @@ support, which would most likely have the same problem with the frame size.
 | Snapshot | The original JPEG from the camera, unchanged, saved to **Pictures/HIKMICRO** (MediaStore, no storage permission) |
 | Record | H.264 MP4 at 480×640 (twice the source, for player compatibility), 30 fps, about 4 Mbit/s, saved to **Movies/HIKMICRO** (MediaCodec input surface + MediaMuxer) |
 | Auto-start | Plugging in the E02 (`USB_DEVICE_ATTACHED` filter for `2bdf:017f`) opens the app and grants USB permission |
-| App | **HIK-Android**, ID `falkorichter.opensource.android.hike02`, version 1.0.2 (versionCode 3) |
+| App | **HIK-Android**, ID `falkorichter.opensource.android.hike02`, version 1.0.3 (versionCode 4) |
 | Requirements | Android 10+ (minSdk 29), a phone with USB host/OTG support |
 | Dependencies | None: plain platform `Activity`, no AndroidX |
 
@@ -396,7 +396,7 @@ What is in place:
 |---|---|
 | License | `LICENSE` (Apache-2.0) |
 | Store listing | `fastlane/metadata/android/en-US/`: title, short and full description, 512 px icon, 1024×500 feature graphic, 3 phone screenshots (live view, recording, snapshot), changelogs; `de-DE/`: German texts and changelogs (images fall back to en-US) |
-| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk`, which F-Droid builds and signs itself. It needs network access once to fetch the lint tool. |
+| Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk` (about 31 KB: R8 removes the unused Kotlin standard library, which made up 2.1 MB of the unminified APK), which F-Droid builds and signs itself. It needs network access once to fetch the lint tool. The debug APK stays about 2.5 MB. |
 | F-Droid metadata | Draft in `fdroid/falkorichter.opensource.android.hike02.yml`: Gradle build in `android/app`, built from tag `android-v1.0.2` (full commit hash, as fdroiddata requires) |
 
 Release process:

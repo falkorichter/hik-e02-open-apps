@@ -1,0 +1,1 @@
+Much smaller app: about 40 KB instead of 2 MB (unused Kotlin library code is removed at build time). No changes to how the app works.
