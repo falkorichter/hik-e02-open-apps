@@ -452,6 +452,43 @@ android/app/src/main/res/xml/device_filter.xml              2bdf:017f
 android/tools/adb-qr-pair.swift                             wireless adb pairing by QR code
 ```
 
+## Firmware update
+
+HIKMICRO publishes E02 firmware on the
+[Eco series product page](https://www.hikmicrotech.com/en/home-products/eco-series-e02/)
+(one download for Eco, Eco-V, E01, E02 and D01). Updated on 2026-12-06 from a
+Mac to **V5.5.112 build 260205**; it worked. The release notes don't mention
+the UVC mode; `hikstream` and the apps still need a retest on the new firmware.
+
+![The E02 showing "Firmware upgrading 4%"](docs/firmware-update.jpg)
+
+The update is a single file, `digicap.dav`, copied to the camera's storage:
+
+1. Charge the camera, turn off Auto Power-Off, and copy your photos off the
+   camera first (the release notes don't say whether they survive).
+2. On the camera, set the USB mode to **USB Drive** and connect it directly to
+   the Mac (no hub or dock). It shows up as a FAT32 drive, here `NO NAME`
+   (USB ID `2bdf:0167`, "MassStorage").
+3. Unpack `digicap.dav` from the zip and copy it to the top level of the
+   drive, without macOS helper files, then eject:
+
+   ```sh
+   unzip Firmware_Eco_Series_V5.5.112_260205.zip digicap.dav
+   cp -X digicap.dav "/Volumes/NO NAME/"
+   dot_clean -m "/Volumes/NO NAME"     # removes ._* files; errors on .Trashes are harmless
+   diskutil eject "/Volumes/NO NAME"
+   ```
+
+   Don't rename the file. Finder works too but leaves `._digicap.dav` behind.
+4. Unplug and restart the camera. It shows "Firmware upgrading" with a
+   percentage and takes several minutes; don't switch it off.
+5. Check **Settings → Device Information**, delete `digicap.dav` from the
+   drive if it is still there, and set the USB mode back to **UVC**.
+
+The firmware download is HIKMICRO's and is not part of this repository.
+Updating from the Android app is tracked in
+[issue #3](https://github.com/falkorichter/hik-e02-open-apps/issues/3).
+
 ## HIKMICRO software
 
 * HIKMICRO's downloads are at
@@ -475,6 +512,7 @@ docs/screenshot.png                     README screenshot (browser)
 docs/mac-e02.jpg                        README photo (E02 + Mac)
 docs/android-screenshot.png             README screenshot (Android app)
 docs/ipad-screenshot.jpg                README screenshot (iPad app)
+docs/firmware-update.jpg                README photo (firmware update on the E02)
 swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
 android/                                Android capture app HIK-Android (USB host API, snapshot + MP4)
 ipad/                                   iPad app HIK-iPad (system camera support + block fix), see ipad/README.md
