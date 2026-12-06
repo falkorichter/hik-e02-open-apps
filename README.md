@@ -25,7 +25,7 @@ This repo contains:
   **F-Droid: not before 7 March 2027** – F-Droid only accepts apps that have
   been maintained for more than three months (see [F-Droid](#f-droid)).
 * **iPad app** (`ipad/`, HIK-iPad) shows the live image on an iPad with
-  USB-C (iPadOS 17+). iPadOS decodes the camera's frames with the 16×16
+  USB-C (iPadOS 17+), with rotation, snapshots and video recording. iPadOS decodes the camera's frames with the 16×16
   blocks in the wrong order; the app puts them back. **Tested on an iPad
   (A16).** Build it with Xcode, see [`ipad/README.md`](ipad/README.md).
 
@@ -43,7 +43,7 @@ See [Status](#status) for details.
 | `hikstream-swift` (Swift port, IOUSBHost) | Works: live view in Chrome, verified on the device. Handing the camera back on Ctrl+C not yet confirmed |
 | `make install-daemon` (launchd) | Written, not yet run |
 | Android app (`android/`) | Live view, snapshot and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; snapshots are the camera's original JPEG, about 7 KB; a 6.5 s test MP4 is valid H.264 480×640, 161 frames; both saved to the gallery) |
-| iPad app (`ipad/`) | Works: iPad (A16), iPadOS 27.2.1, live image 25–27 fps, upright 240×320 after fixing the block order, snapshots to Photos; built with a free Personal Team |
+| iPad app (`ipad/`) | Works: iPad (A16), iPadOS 27.2.1, live image 25–27 fps, upright 240×320 after fixing the block order, rotation, snapshots and MP4 recording to Photos; built with a free Personal Team |
 | HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
 
 Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,

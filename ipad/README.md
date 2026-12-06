@@ -4,8 +4,8 @@ An iPadOS app (SwiftUI, iPadOS 17+) that shows the live image of the
 HIKMICRO E02 thermal camera in UVC mode, connected to the iPad over USB-C.
 
 **Status: works.** Tested on 2026-12-06 on an iPad (A16), iPadOS 27.2.1, with a
-free Personal Team: live image at 25–27 fps, upright 240×320, snapshots to
-Photos. No driver, no paid developer account and no M-series iPad needed.
+free Personal Team: live image at 25–27 fps, upright 240×320, rotation,
+snapshots and MP4 video recording to Photos. No driver, no paid developer account and no M-series iPad needed.
 
 ![HIK-iPad showing the E02's live image on an iPad](../docs/ipad-screenshot.jpg)
 
@@ -43,8 +43,8 @@ YUV 4:2:0 output (16×16 luma samples and 8×8 CbCr pairs per block) and
 converts to RGB only afterwards; converting first blends colors across the
 wrongly placed neighbours and leaves a faint line every 16 rows. A
 simulation with a real E02 JPEG reproduces the scrambled picture, and the
-reverse step gives back the original exactly. The **Fix blocks** button in
-the toolbar turns this off to compare.
+reverse step gives back the original exactly. **View → Fix block order**
+turns this off to compare.
 
 The other formats (other sizes, 420v) were not checked systematically; the
 **Test all formats** report shows which ones deliver frames.
@@ -62,9 +62,16 @@ behave differently:
 - **Capture errors and interruptions** (another app using the camera, Split
   View, background) are shown in a red box.
 
-Everything else: live image (sharp "pixelated" or smoothed), snapshot to
-Photos (the corrected image), and a camera picker if several USB cameras
-are connected.
+### Controls
+
+| Where | Control | What it does |
+|---|---|---|
+| Top left | Video camera | Pick the USB camera, if several are connected |
+| Top left | Sliders | Pick the format; **Test all formats** |
+| Top right | Eye (View menu) | **Fix block order** (on by default), **Sharp pixels** (no smoothing), **Restart camera** |
+| Top right | Rotate | Turns the image 90° per tap, for display, snapshots and videos; remembered |
+| Top right | Record | Starts/stops an H.264 MP4 at 2× size (480×640 upright, nearest-neighbour like HIK-Android), saved to Photos; the status line shows "● REC m:ss"; rotation is locked while recording |
+| Top right | Camera | Snapshot of the corrected, rotated image to Photos |
 
 ### Route B: DriverKit driver (not built, not needed)
 
@@ -163,8 +170,9 @@ ipad/
 ├── HIKiPad/Sources/
 │   ├── HIKiPadApp.swift               app entry point
 │   ├── ContentView.swift              UI: pickers, preview, status line, diagnostics
-│   ├── CameraModel.swift              discovery, capture session, counters, format test, snapshot
+│   ├── CameraModel.swift              discovery, capture session, counters, format test, rotation, snapshot, recording
 │   ├── BlockFixer.swift               puts the scrambled 16×16 blocks back (YUV 4:2:0)
+│   ├── Recorder.swift                 H.264 MP4 recording (AVAssetWriter)
 │   └── PreviewView.swift              draws the fixed frames (CALayer) in SwiftUI
 ├── HIKiPad/Resources/Assets.xcassets  app icon (same art as HIK-Android)
 └── .gitignore                         generated project and build output

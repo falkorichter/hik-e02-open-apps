@@ -21,14 +21,13 @@ final class BlockFixer {
     static let cameraWidth = 240, cameraHeight = 320          // what the E02 really sends
     static let scrambledWidth = 320, scrambledHeight = 240    // what iPadOS hands over
 
-    private let ciContext = CIContext(options: [.cacheIntermediates: false])
     private var pool: CVPixelBufferPool?
     private var poolFormat: OSType = 0
 
     /// Makes an image from a bi-planar 4:2:0 pixel buffer (420f or 420v). With
     /// `fixBlocks`, a 320×240 buffer is turned back into the camera's upright
     /// 240×320 image; anything else is shown as it is.
-    func image(from pb: CVPixelBuffer, fixBlocks: Bool) -> CGImage? {
+    func image(from pb: CVPixelBuffer, fixBlocks: Bool) -> CIImage {
         let w = CVPixelBufferGetWidth(pb), h = CVPixelBufferGetHeight(pb)
         let format = CVPixelBufferGetPixelFormatType(pb)
         let biPlanar420 = format == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange
@@ -38,8 +37,7 @@ final class BlockFixer {
            let fixed = unscramble(pb, format: format) {
             source = fixed
         }
-        let ci = CIImage(cvPixelBuffer: source)
-        return ciContext.createCGImage(ci, from: ci.extent)
+        return CIImage(cvPixelBuffer: source)
     }
 
     private func unscramble(_ pb: CVPixelBuffer, format: OSType) -> CVPixelBuffer? {

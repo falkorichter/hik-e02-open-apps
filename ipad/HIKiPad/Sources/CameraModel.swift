@@ -34,6 +34,16 @@ final class CameraModel: NSObject, ObservableObject, @unchecked Sendable {
         didSet { lock.lock(); counterFixBlocks = fixBlocks; lock.unlock() }
     }
 
+    /// Quarter turns clockwise (0–3) applied to display, snapshots and videos.
+    @Published private(set) var quarterTurns = UserDefaults.standard.integer(forKey: "quarterTurns") % 4 {
+        didSet {
+            UserDefaults.standard.set(quarterTurns, forKey: "quarterTurns")
+            lock.lock(); counterTurns = quarterTurns; lock.unlock()
+        }
+    }
+    @Published private(set) var isRecording = false
+    @Published private(set) var recordingSeconds = 0
+
     /// The layer PreviewView draws into; only touched on the main thread.
     weak var frameLayer: CALayer?
 
@@ -64,6 +74,10 @@ final class CameraModel: NSObject, ObservableObject, @unchecked Sendable {
     private var latestImage: CGImage?
     private var counterFixBlocks = true
     private let blockFixer = BlockFixer()   // used on videoQueue only
+    private var counterTurns = 0
+    private let ciContext = CIContext(options: [.cacheIntermediates: false])
+    private var recorder: Recorder?          // videoQueue only
+    private var recordingStart: Date?
 
     var selectedDevice: AVCaptureDevice? {
         devices.first { $0.uniqueID == selectedDeviceID }
@@ -73,6 +87,7 @@ final class CameraModel: NSObject, ObservableObject, @unchecked Sendable {
 
     override init() {
         super.init()
+        counterTurns = quarterTurns
         output.alwaysDiscardsLateVideoFrames = true
         // The decoder's own YUV 4:2:0, so blocks are fixed before any RGB conversion.
         output.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarFullRange]
@@ -204,6 +219,7 @@ final class CameraModel: NSObject, ObservableObject, @unchecked Sendable {
 
     @MainActor
     func stop() {
+        if isRecording { stopRecording() }
         isRunning = false
         startedAt = nil
         let session = self.session
@@ -235,6 +251,7 @@ final class CameraModel: NSObject, ObservableObject, @unchecked Sendable {
         lastTickFrames = frames; lastTickDate = now
         framesReceived = frames; framesDropped = dropped; lastDropReason = reason
         if size != .zero { frameSize = "\(Int(size.width))×\(Int(size.height))" }
+        if let recordingStart { recordingSeconds = Int(now.timeIntervalSince(recordingStart)) }
 
         if isRunning, frames == 0, let startedAt, now.timeIntervalSince(startedAt) >= Self.noFrameTimeout {
             noFramesDiagnostic = Self.diagnosticText(dropped: dropped, reason: reason)
@@ -288,6 +305,85 @@ final class CameraModel: NSObject, ObservableObject, @unchecked Sendable {
         let code = String(bytes: [24, 16, 8, 0].map { UInt8((fourCC >> $0) & 0xFF) }, encoding: .ascii) ?? "?"
         let maxFPS = format.videoSupportedFrameRateRanges.map(\.maxFrameRate).max() ?? 0
         return "\(dims.width)×\(dims.height) \(code) \(Int(maxFPS.rounded())) fps"
+    }
+
+    // MARK: Rotation
+
+    @MainActor
+    func rotate() {
+        guard !isRecording else { return }   // a video keeps one size
+        quarterTurns = (quarterTurns + 1) % 4
+    }
+
+    static func rotate(_ image: CIImage, quarterTurns: Int) -> CIImage {
+        let orientation: CGImagePropertyOrientation = [.up, .right, .down, .left][quarterTurns % 4]
+        let r = image.oriented(orientation)
+        return r.transformed(by: CGAffineTransform(translationX: -r.extent.minX, y: -r.extent.minY))
+    }
+
+    // MARK: Recording (MP4 → Photos)
+
+    @MainActor
+    func toggleRecording() {
+        isRecording ? stopRecording() : startRecording()
+    }
+
+    @MainActor
+    private func startRecording() {
+        lock.lock()
+        let last = latestImage
+        lock.unlock()
+        guard let last else { toast = "No image yet"; return }
+        let size = CGSize(width: last.width, height: last.height)
+        let ciContext = self.ciContext
+        videoQueue.async { [weak self] in
+            do {
+                let r = try Recorder(size: size, ciContext: ciContext)
+                self?.recorder = r
+                DispatchQueue.main.async {
+                    self?.isRecording = true
+                    self?.recordingSeconds = 0
+                    self?.recordingStart = Date()
+                }
+            } catch {
+                DispatchQueue.main.async { self?.toast = "Can't record: \(error.localizedDescription)" }
+            }
+        }
+    }
+
+    @MainActor
+    private func stopRecording() {
+        isRecording = false
+        recordingStart = nil
+        videoQueue.async { [weak self] in
+            guard let r = self?.recorder else { return }
+            self?.recorder = nil
+            r.finish { url, error in
+                guard let url else {
+                    DispatchQueue.main.async { self?.toast = "Recording failed: \(error?.localizedDescription ?? "no frames")" }
+                    return
+                }
+                self?.saveVideo(url)
+            }
+        }
+    }
+
+    private func saveVideo(_ url: URL) {
+        PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+            guard status == .authorized || status == .limited else {
+                DispatchQueue.main.async { self.toast = "No permission to add videos to Photos" }
+                return
+            }
+            PHPhotoLibrary.shared().performChanges({
+                let options = PHAssetResourceCreationOptions()
+                options.shouldMoveFile = true
+                PHAssetCreationRequest.forAsset().addResource(with: .video, fileURL: url, options: options)
+            }) { ok, error in
+                DispatchQueue.main.async {
+                    self.toast = ok ? "Video saved to Photos" : "Couldn't save video: \(error?.localizedDescription ?? "unknown error")"
+                }
+            }
+        }
     }
 
     // MARK: Snapshot
@@ -348,8 +444,11 @@ extension CameraModel: AVCaptureVideoDataOutputSampleBufferDelegate {
         let size = CGSize(width: CVPixelBufferGetWidth(pb), height: CVPixelBufferGetHeight(pb))
         lock.lock()
         let fix = counterFixBlocks
+        let turns = counterTurns
         lock.unlock()
-        let image = blockFixer.image(from: pb, fixBlocks: fix)
+        let ci = Self.rotate(blockFixer.image(from: pb, fixBlocks: fix), quarterTurns: turns)
+        recorder?.append(ci, at: CMSampleBufferGetPresentationTimeStamp(sampleBuffer))
+        let image = ciContext.createCGImage(ci, from: ci.extent)
         lock.lock()
         counterFrames += 1
         counterSize = size

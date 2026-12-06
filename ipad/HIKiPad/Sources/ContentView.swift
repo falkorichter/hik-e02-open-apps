@@ -96,6 +96,10 @@ struct ContentView: View {
             Text(String(format: "%.0f fps", camera.fps))
             Text("\(camera.framesReceived) frames")
             if camera.framesDropped > 0 { Text("\(camera.framesDropped) dropped").foregroundStyle(.orange) }
+            if camera.isRecording {
+                Text(String(format: "● REC %d:%02d", camera.recordingSeconds / 60, camera.recordingSeconds % 60))
+                    .foregroundStyle(.red).bold()
+            }
             Spacer()
         }
         .font(.footnote.monospacedDigit())
@@ -147,12 +151,23 @@ struct ContentView: View {
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
             if camera.isScanningFormats { ProgressView() }
-            Toggle(isOn: $camera.fixBlocks) { Label("Fix blocks", systemImage: "square.grid.3x3.square") }
-                .toggleStyle(.button)
-            Toggle(isOn: $pixelated) { Label("Pixelated", systemImage: "square.grid.3x3") }
-                .toggleStyle(.button)
-            Button { camera.restart() } label: { Label("Restart", systemImage: "arrow.clockwise") }
-                .disabled(camera.selectedDevice == nil)
+            Menu {
+                Toggle(isOn: $camera.fixBlocks) { Label("Fix block order", systemImage: "square.grid.3x3.square") }
+                Toggle(isOn: $pixelated) { Label("Sharp pixels (no smoothing)", systemImage: "square.grid.3x3") }
+                Divider()
+                Button { camera.restart() } label: { Label("Restart camera", systemImage: "arrow.clockwise") }
+                    .disabled(camera.selectedDevice == nil)
+            } label: {
+                Label("View", systemImage: "eye")
+            }
+            Button { camera.rotate() } label: { Label("Rotate", systemImage: "rotate.right") }
+                .disabled(camera.isRecording)
+            Button { camera.toggleRecording() } label: {
+                Label(camera.isRecording ? "Stop recording" : "Record video",
+                      systemImage: camera.isRecording ? "stop.circle.fill" : "record.circle")
+            }
+            .tint(camera.isRecording ? .red : nil)
+            .disabled(camera.framesReceived == 0 && !camera.isRecording)
             Button { camera.snapshot() } label: { Label("Snapshot", systemImage: "camera") }
                 .disabled(camera.framesReceived == 0)
         }
