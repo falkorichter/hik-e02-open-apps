@@ -19,8 +19,8 @@ This repo contains:
   into a regular macOS camera called "HIKMICRO E02", for QuickTime, Zoom and
   Meet. **It compiles but hasn't been signed or run yet.**
 * **Android app** (`android/`) captures from the E02 over USB OTG, with live
-  view, snapshots and MP4 recording, and needs no root. **Live view and
-  recording tested on a Pixel 10 Pro.**
+  view, snapshots and MP4 recording, and needs no root. **Tested on a Pixel
+  10 Pro.**
 
 See [Status](#status) for details.
 
@@ -35,7 +35,7 @@ See [Status](#status) for details.
 | `hikstream` (USB → HTTP MJPEG) | Works: about 30 fps live view in Chrome, verified on the device |
 | `hikstream-swift` (Swift port, IOUSBHost) | Works: live view in Chrome, verified on the device. Handing the camera back on Ctrl+C not yet confirmed |
 | `make install-daemon` (launchd) | Written, not yet run |
-| Android app (`android/`) | Live view and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; a 6.5 s test MP4 is valid H.264 480×640, 161 frames, saved to the gallery). Snapshot not yet tested |
+| Android app (`android/`) | Live view, snapshot and recording work (Pixel 10 Pro, Android 17: 240×320, about 25 fps; snapshots are the camera's original JPEG, about 7 KB; a 6.5 s test MP4 is valid H.264 480×640, 161 frames; both saved to the gallery) |
 | HikCam camera extension | Builds with `CODE_SIGNING_ALLOWED=NO`; never signed, installed or tested |
 
 Tested with an E02 in UVC mode, macOS 27.2 (Darwin 27.2.0) on Apple Silicon,
@@ -375,7 +375,7 @@ What is in place:
 | | |
 |---|---|
 | License | `LICENSE` (Apache-2.0) |
-| Store listing | `fastlane/metadata/android/en-US/`: title, short and full description, 512 px icon, phone screenshot, `changelogs/1.txt` |
+| Store listing | `fastlane/metadata/android/en-US/`: title, short and full description, 512 px icon, 3 phone screenshots (live view, recording, snapshot), `changelogs/1.txt` |
 | Build | `./gradlew assembleRelease` gives `app-release-unsigned.apk`, which F-Droid builds and signs itself. It needs network access once to fetch the lint tool. |
 | F-Droid metadata | Draft in `fdroid/falkorichter.opensource.android.hike02.yml`: Gradle build in `android/app`, built from tag `android-v1.0.0` |
 
