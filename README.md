@@ -513,6 +513,13 @@ The firmware download is HIKMICRO's and is not part of this repository.
 Updating from the Android app is tracked in
 [issue #3](https://github.com/falkorichter/hik-e02-open-apps/issues/3).
 
+## Similar software
+
+Is there other free software that does this? As of December 2026, no: see the
+[competitor analysis](docs/competitor-analysis.md) of UVC viewers and HIKMICRO
+tools that appeared since November 2024, with an estimate of which could show
+the E02's image on a Mac.
+
 ## HIKMICRO software
 
 * HIKMICRO's downloads are at
@@ -537,6 +544,7 @@ docs/mac-e02.jpg                        README photo (E02 + Mac)
 docs/android-screenshot.png             README screenshot (Android app)
 docs/ipad-screenshot.jpg                README screenshot (iPad app)
 docs/firmware-update.jpg                README photo (firmware update on the E02)
+docs/competitor-analysis.md             Similar free UVC / thermal-camera software (Dec 2026)
 swift/                                  Swift port of hikstream (IOUSBHost, no libusb)
 android/                                Android capture app HIK-Android (USB host API, snapshot + MP4)
 ipad/                                   iPad app HIK-iPad (system camera support + block fix), see ipad/README.md
