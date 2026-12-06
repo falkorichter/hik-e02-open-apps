@@ -50,6 +50,22 @@ QUVCView doesn't use AVFoundation.
 | UVC controls (exposure, focus, …) | ❌ the E02 doesn't implement them: every read returns error -9 (`UVC_ERROR_PIPE`); the sliders do nothing |
 | Dropped frames | A few at start ("Capture dropped frame"), then steady |
 | Without sudo | ❌ `UVC Error:-4` |
+| Switching formats / reconnecting | ❌ crashed (use of a freed libuvc context); fix pushed to PR #3, not yet re-tested |
+| Other formats | ❌ only **240x320 30 FPS (MJPEG)** works. `320x240 MJPEG` is laid out wrong (the camera still sends 240×320), `640x256 YUYV` most likely sends nothing |
+| Moving a control slider | ⚠️ the camera rejects it (`-9`), followed by `-1` I/O errors; leave the sliders alone |
 
 The E02 sends its rendered screen (with the temperature overlay), not raw
 temperature data, same as for the other apps in this repo.
+
+## Status: works, not stable yet (2026-12-07)
+
+Live view is fine as long as you stay on 240x320 MJPEG and don't touch the
+controls. Open items, also listed in
+[PR #3](https://github.com/erikmwerner/QUVCView/pull/3), to pick up later (or
+not):
+
+- Re-test the reconnect crash fix (switch formats, Connect repeatedly, Refresh).
+- Grey out controls the camera doesn't support, so it never gets requests it rejects.
+- Ignore frames whose JPEG size doesn't match the selected format, or hide the
+  E02's two unusable formats.
+- Test saving frames, sequences and video with the E02.
